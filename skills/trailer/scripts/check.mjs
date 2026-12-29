@@ -22,7 +22,7 @@ export function check(play, facts, commits, log) {
   const known = new Set(), parts = (d) => (d?.match(/\d+/g) ?? []).map(Number), dates = new Map(commits.map((c) => [c[0], c[1]]));
   JSON.stringify(facts, (k, v) => { if (typeof v === 'number') known.add(v); return v; });
   if (!Array.isArray(play.scenes) || !play.title) return ['screenplay needs a title and scenes'];
-  if (play.style && !STYLES[play.style]) errors.push(`unknown style "${play.style}", use one of ${Object.keys(STYLES).join(', ')}`);
+  if (play.style && !Object.hasOwn(STYLES, play.style)) errors.push(`unknown style "${play.style}", use one of ${Object.keys(STYLES).join(', ')}`);
   const types = play.scenes.map((s) => s.type);
   for (const t of ['first', 'bang', 'title']) if (types.filter((x) => x === t).length !== 1) errors.push(`exactly one "${t}" scene is required`);
   if (types.filter((x) => x === 'storm').length > 1) errors.push('only one "storm" scene is allowed');
@@ -43,7 +43,7 @@ export function check(play, facts, commits, log) {
     if (s.type === 'galaxy' && !s.numbers?.length) err(i, 'needs "numbers"');
     if (s.type === 'figure') {
       if ([s.figure, s.text, s.strokes].filter(Boolean).length !== 1) err(i, 'needs one of "figure", "text" or "strokes"');
-      if (s.figure && !FIGURES[s.figure]) err(i, `unknown figure, use one of ${Object.keys(FIGURES).join(', ')}`);
+      if (s.figure && !Object.hasOwn(FIGURES, s.figure)) err(i, `unknown figure, use one of ${Object.keys(FIGURES).join(', ')}`);
       if (s.text && s.text.length > 8) err(i, '"text" is limited to 8 characters');
     }
     if (Array.isArray(s.highlight)) s.highlight.forEach((h) => find(h) === undefined && err(i, `highlighted commit ${h} does not exist`));
@@ -51,7 +51,7 @@ export function check(play, facts, commits, log) {
     for (const x of [...said, s.quote ?? '', s.from ?? '', s.to ?? '']) if (SECRET.test(x)) err(i, `looks like an email address or a secret: "${x}"`);
     // "verified" states how a number absent from facts.json was counted.
     if (!s.verified) for (const x of said) {
-      const nums = [...(x.replace(/(\d)[,\u00a0 ](?=\d{3}\b)/g, '$1').match(/\d+/g) ?? []).map(Number), ...(x.toLowerCase().match(/[a-z]+/g) ?? []).filter((w) => WORDS[w]).map((w) => WORDS[w])];
+      const nums = [...(x.replace(/(\d)[,\u00a0 ](?=\d{3}\b)/g, '$1').match(/\d+/g) ?? []).map(Number), ...(x.toLowerCase().match(/[a-z]+/g) ?? []).filter((w) => Object.hasOwn(WORDS, w)).map((w) => WORDS[w])];
       const local = new Set([...parts(s.commit && [...dates].find(([k]) => k.startsWith(s.commit) || s.commit.startsWith(k))?.[1]), ...parts(facts.first.date), ...parts(facts.last.date), s.count]);
       for (const n of nums) if (!known.has(n) && !local.has(n) && !(s.quote ?? '').includes(String(n))) err(i, `${n} is not in facts.json. Count it in log.txt, then add "verified": "how you counted"`);
     }
