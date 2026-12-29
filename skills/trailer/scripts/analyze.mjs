@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { basename, resolve, join } from 'node:path';
 import { parseArgs } from 'node:util';
+import { SECRET } from './check.mjs';
 
 const { values: opt, positionals } = parseArgs({ allowPositionals: true, options: { out: { type: 'string' }, branch: { type: 'string', default: 'HEAD' }, title: { type: 'string' }, from: { type: 'string' }, since: { type: 'string' }, until: { type: 'string' } } });
 const git = (...a) => execFileSync('git', ['-C', resolve(positionals[0] ?? '.'), ...a], { encoding: 'utf8', maxBuffer: 1 << 30, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -82,6 +83,7 @@ writeFileSync(join(out, 'facts.json'), JSON.stringify(facts, null, 1));
 const N = commits.length, plural = (n, w) => `${n.toLocaleString('en-US')} ${w}${n === 1 ? '' : 's'}`;
 const gap = gaps[0], gapAt = commits.findIndex((c) => c.hash === gap?.before.hash), useGap = gap?.hours >= 12 && gapAt > 2 && gapAt < N - 2;
 const span = facts.numbers.days > 3 ? [facts.numbers.days, 'days'] : [facts.numbers.hours, 'hours'];
+const closing = commits.findLast((c) => c.subject.trim() && !SECRET.test(c.subject));
 const scenes = [{ type: 'first', commit: first.hash }];
 if (N > 6) scenes.push({ type: 'run', count: useGap ? Math.min(12, gapAt - 1) : Math.min(12, N - 3) });
 if (useGap) { if (gapAt > 13) scenes.push({ type: 'run', until: gap.after.hash }); scenes.push({ type: 'silence', line: gap.days > 2 ? `Then, ${gap.days} days of darkness.` : `Then, ${gap.hours} hours of darkness.` }); }
@@ -89,7 +91,7 @@ if (N > 1) scenes.push({ type: 'storm', ...(night.length > 2 && { line: `${plura
 else scenes.push({ type: 'bang' });
 scenes.push(
   { type: 'galaxy', numbers: [[N.toLocaleString('en-US'), N === 1 ? 'commit' : 'commits'], [span[0].toLocaleString('en-US'), span[1]]].filter(([n]) => n !== '0') },
-  { type: 'title', line: 'Based on a true git log.' }, { type: 'stinger', commit: last.hash, quote: last.subject.slice(0, 90), punchline: 'To be continued.' });
+  { type: 'title', line: 'Based on a true git log.' }, ...(closing ? [{ type: 'stinger', commit: closing.hash, quote: closing.subject.slice(0, 90), punchline: 'To be continued.' }] : []));
 const sp = join(out, 'screenplay.json');
 if (!existsSync(sp)) writeFileSync(sp, JSON.stringify({ title: facts.title, scenes }, null, 2) + '\n');
 console.log(`${N} commits analyzed.\nfacts:      ${join(out, 'facts.json')}\nlog:        ${join(out, 'log.txt')}\nscreenplay: ${sp}`);
