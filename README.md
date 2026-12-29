@@ -11,7 +11,11 @@ Written by Claude from your log, checked against git, rendered and scored on you
 [![MIT](https://img.shields.io/badge/license-MIT-8fb0ff)](LICENSE)
 [![npm dependencies: 0](https://img.shields.io/badge/npm_dependencies-0-ffb070)](skills/trailer/scripts)
 
-<!-- VIDEO -->
+
+
+https://github.com/user-attachments/assets/2f8b79be-9af2-4303-b8ce-e598bff3283f
+
+
 <img src="assets/demo.gif" alt="A sky of commits collapses, explodes into a galaxy, draws a big red button and spells BREWBOT" width="760">
 
 <sub>BREWBOT, a fictional coffee machine with 96 commits and 400 kg of beans. <a href="examples/make-demo-repo.mjs">Build its repo yourself.</a></sub>
