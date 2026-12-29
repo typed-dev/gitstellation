@@ -1,0 +1,4 @@
+node_modules/
+.trailer/
+.DS_Store
+*.mp4

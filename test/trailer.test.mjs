@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createRequire } from 'node:module';
+import { check, load, STYLES } from '../skills/trailer/scripts/check.mjs';
+const { buildTimeline } = createRequire(import.meta.url)('../skills/trailer/engine/timeline.cjs');
+const root = new URL('..', import.meta.url).pathname, run = (...a) => execFileSync('node', a, { cwd: root, encoding: 'utf8' });
+
+const tmp = mkdtempSync(join(tmpdir(), 'trailer-test-')); test.after(() => rmSync(tmp, { recursive: true, force: true }));
+run('examples/make-demo-repo.mjs', join(tmp, 'brewbot')); run('skills/trailer/scripts/analyze.mjs', join(tmp, 'brewbot'));
+const [draft, facts, commits, log] = load(join(tmp, 'brewbot/.trailer'));
+const demo = () => JSON.parse(readFileSync(join(root, 'examples/brewbot.screenplay.json'), 'utf8'));
+const errors = (edit) => { const p = demo(); edit(p.scenes, p); return check(p, facts, commits, log).join('\n'); };
+const scene = (s, type) => s.find((x) => x.type === type);
+
+test('the generated draft and the example are valid', () => { assert.deepEqual(check(draft, facts, commits, log), []); assert.equal(errors(() => {}), ''); });
+test('facts match the repository', () => { assert.equal(facts.numbers.commits, 96); assert.equal(facts.first.subject, 'feat: teach the office coffee machine to code'); assert.deepEqual(facts.sameMinuteBursts[0], { when: '2026-03-09 09:00', count: 5 }); });
+test('commits of the same minute keep their order', () => { assert.equal(facts.longestSilences[0].before.subject, 'feat: say good morning'); });
+test('subjects never reach the render data', () => { assert.ok(!JSON.stringify(commits).includes('soup')); });
+test('rejects an invented quote', () => { assert.match(errors((s) => { scene(s, 'bang').quote = 'it was all a dream'; }), /quote is not in the message/); });
+test('rejects a quote without a source', () => { assert.match(errors((s) => { delete scene(s, 'bang').commit; }), /needs the "commit"/); });
+test('rejects an invented number, in digits or words', () => { assert.match(errors((s) => { scene(s, 'title').line = '7,431 stars.'; }), /7431 is not in facts/); assert.match(errors((s) => { scene(s, 'burst').line = 'Seventeen stars.'; }), /17 is not in facts/); });
+test('accepts a counted number that states how', () => { assert.equal(errors((s) => { Object.assign(scene(s, 'title'), { line: '7431 beans.', verified: 'counted' }); }), ''); });
+test('rejects emails and tokens', () => { assert.match(errors((s) => { scene(s, 'title').line = 'Mail bob@corp.com'; }), /email address or a secret/); assert.match(errors((s) => { scene(s, 'title').line = 'ghp_abcdefghijklmnop'; }), /secret/); });
+test('rejects a wrong order and unknown figures', () => { assert.match(errors((s) => { s.reverse(); }), /first scene must be/); assert.match(errors((s) => { scene(s, 'figure').figure = 'unicorn'; }), /unknown figure/); });
+test('every commit lights up once, in order', () => { const tl = buildTimeline(demo(), commits); assert.equal(tl.ignite.length, 96); tl.ignite.forEach((t, i) => assert.ok(t > 0 && (!i || t >= tl.ignite[i - 1]), `star ${i}`)); });
+test('every style has its file, fonts and a description', () => { const engine = join(root, 'skills/trailer/engine'), render = readFileSync(join(root, 'skills/trailer/scripts/render.mjs'), 'utf8'); for (const [id, s] of Object.entries(STYLES)) { assert.ok(existsSync(join(engine, 'styles', `${id}.js`)), id); assert.ok(s.name && s.about, id); for (const f of s.fonts) assert.match(render, new RegExp(`['{ ]${f}'?: \\[`), f); } });
+test('rejects an unknown style', () => { assert.match(errors((s, p) => { p.style = 'vaporwave'; }), /unknown style/); assert.equal(errors((s, p) => { p.style = 'silent'; }), ''); });
+test('a trailer can start at a commit', () => { const from = commits[40][0], out = join(tmp, 'part'); run('skills/trailer/scripts/analyze.mjs', join(tmp, 'brewbot'), '--from', from, '--out', out); const part = load(out); assert.equal(part[2].length, 56); assert.equal(part[1].first.hash, from); assert.deepEqual(check(...part), []); });
+test('scene fields survive the timeline', () => { const r = scene(buildTimeline(demo(), commits).scenes, 'rename'); assert.equal(r.from, 'CoffeeThing'); assert.equal(r.to, 'BrewBot'); });

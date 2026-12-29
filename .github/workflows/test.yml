@@ -1,0 +1,16 @@
+name: test
+on: { push: { branches: [main] }, pull_request: {} }
+permissions: { contents: read }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node --test
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: node examples/make-demo-repo.mjs /tmp/brewbot
+      - run: node skills/trailer/scripts/analyze.mjs /tmp/brewbot
+      - run: cp examples/brewbot.screenplay.json /tmp/brewbot/.trailer/screenplay.json
+      - run: node skills/trailer/scripts/render.mjs /tmp/brewbot/.trailer --styles

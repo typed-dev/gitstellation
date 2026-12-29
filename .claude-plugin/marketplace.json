@@ -1,0 +1,6 @@
+{
+  "name": "gitstellation",
+  "description": "Movie trailers from your git history.",
+  "owner": { "name": "typed-dev", "url": "https://github.com/typed-dev" },
+  "plugins": [{ "name": "gitstellation", "source": "./", "description": "Your git history is a movie. /trailer turns it into a cinematic trailer, in six styles, checked against git." }]
+}

@@ -1,0 +1,19 @@
+{
+  "title": "BREWBOT",
+  "scenes": [
+    { "type": "first", "commit": "c3917e6", "note": "41 files" },
+    { "type": "run", "count": 9, "line": "Nobody asked for soup." },
+    { "type": "quote", "commit": "ee71339", "quote": "cancel 400 kg of beans", "punchline": "Allegedly." },
+    { "type": "silence", "line": "Then, six days of darkness." },
+    { "type": "burst", "count": 5, "line": "Five commits. One minute." },
+    { "type": "storm", "line": "24 of them after midnight.", "highlight": "night" },
+    { "type": "rename", "commit": "5a05629", "kicker": "March 10, 11:30. It chooses a name.", "from": "CoffeeThing", "to": "BrewBot" },
+    { "type": "bang", "commit": "b32e80d", "quote": "descale at full pressure" },
+    { "type": "galaxy", "numbers": [["96", "commits"], ["10", "days"]] },
+    { "type": "figure", "figure": "cup", "commit": "b1540b1", "quote": "draw a coffee cup on the display" },
+    { "type": "figure", "figure": "button", "commit": "71bca27", "quote": "add a big red button", "punchline": "Removed the next day.", "highlight": ["71bca27", "9137f09", "885d5f5"] },
+    { "type": "figure", "figure": "bug", "commit": "0087bd2", "quote": "the bug has moved to the milk" },
+    { "type": "title", "line": "Based on a true git log." },
+    { "type": "stinger", "commit": "05c17a9", "quote": "tell facilities everything is fine", "punchline": "Everything is not fine." }
+  ]
+}
