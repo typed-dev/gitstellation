@@ -5,9 +5,10 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 import { check, load, STYLES } from '../skills/trailer/scripts/check.mjs';
 const { buildTimeline } = createRequire(import.meta.url)('../skills/trailer/engine/timeline.cjs');
-const root = new URL('..', import.meta.url).pathname, run = (...a) => execFileSync('node', a, { cwd: root, encoding: 'utf8' });
+const root = fileURLToPath(new URL('..', import.meta.url)), run = (...a) => execFileSync('node', a, { cwd: root, encoding: 'utf8' });
 
 const tmp = mkdtempSync(join(tmpdir(), 'trailer-test-')); test.after(() => rmSync(tmp, { recursive: true, force: true }));
 run('examples/make-demo-repo.mjs', join(tmp, 'brewbot')); run('skills/trailer/scripts/analyze.mjs', join(tmp, 'brewbot'));
