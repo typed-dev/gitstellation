@@ -24,7 +24,7 @@
 | `title` * | the stars form the name | `line` |
 | `stinger` | one star is left: the commit you quote | `commit`, `quote`, `punchline` |
 
-\* required, exactly once. `run`, `silence`, `burst` may repeat. `quote` (`commit`, `quote`, `punchline`) is a line over a dimmed sky and fits anywhere before `bang`.
+\* required, exactly once; `storm` only if commits are left for it. `run`, `silence`, `burst` may repeat. `quote` (`commit`, `quote`, `punchline`) is a line over a dimmed sky and fits anywhere before `bang`.
 
 `run`, `burst` and `storm` consume commits in order. To put a silence after commit X, end the previous `run` with `"until": "X"`.
 

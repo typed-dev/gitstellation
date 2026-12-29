@@ -38,7 +38,7 @@ const ff = (args, input = 'ignore') => { const p = spawn('ffmpeg', ['-y', '-logl
 // A row of three real moments per style, to choose from.
 async function styleSheet() {
   const ids = Object.keys(STYLES), at = (type, f) => tl.scenes.filter((s) => s.type === type).slice(0, 1).map(f), third = at('figure', (s) => (s.punchline ? s.t1 - .5 : s.t1 - .8));
-  const moments = [...(at('burst', (s) => s.t0 + 1.4).length && !facts.numbers.nightCommits ? at('burst', (s) => s.t0 + 1.4) : at('storm', (s) => s.t1 - .6)), ...(third.length ? third : at('galaxy', (s) => s.t0 + 1.2)), ...at('title', (s) => s.t1 - .8)], dirOut = join(dir, 'styles'); mkdirSync(dirOut, { recursive: true });
+  const moments = [...(at('burst', (s) => s.t0 + 1.4).length && !facts.numbers.nightCommits ? at('burst', (s) => s.t0 + 1.4) : tl.scenes.some((s) => s.type === 'storm') ? at('storm', (s) => s.t1 - .6) : at('first', (s) => s.t1 - .8)), ...(third.length ? third : at('galaxy', (s) => s.t0 + 1.2)), ...at('title', (s) => s.t1 - .8)], dirOut = join(dir, 'styles'); mkdirSync(dirOut, { recursive: true });
   const b = await openTabs(ids.map(page));
   try {
     await Promise.all(ids.map(async (id, i) => { const [enc, done] = ff(['-f', 'image2pipe', '-c:v', 'mjpeg', '-i', '-', '-vf', 'scale=640:-1,tile=3x1:padding=6', '-frames:v', '1', join(dirOut, `${id}.jpg`)], 'pipe'); for (const [j, t] of moments.entries()) enc.stdin.write(Buffer.from(await b.tabs[i](`shot(${t},.5,${js(j ? '' : `${'ABCDEF'[i]}  ${STYLES[id].name}`)})`), 'base64')); enc.stdin.end(); if (await done) throw new Error('ffmpeg could not write the preview.'); }));

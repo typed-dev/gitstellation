@@ -19,7 +19,7 @@ const range = [opt.branch, ...(opt.from ? ['--not', `${git('rev-parse', '--verif
 const total = +git('rev-list', '--count', ...range, '--');
 let partial = false; try { partial = !!git('config', '--get-regexp', String.raw`^remote\..*\.partialclonefilter$`); } catch { /* not a partial clone */ }
 if (total > 20000) { console.error(`${total} commits are too many for one trailer. Pick a period with --since and --until.`); process.exit(1); }
-if (total < 2) { console.error('A trailer needs at least 2 commits.'); process.exit(1); }
+if (!total) { console.error('No commits here yet.'); process.exit(1); }
 const stats = total <= 12000 && !partial;
 const raw = git('log', '--reverse', ...range, '--date=format:%Y-%m-%d %H:%M %u', '--format=%x1e%h%x1f%ad%x1f%at%x1f%p%x1f%s', ...(stats ? ['--shortstat'] : total <= 60000 ? ['--name-only', '--no-renames'] : []), '--');
 const commits = raw.split('\x1e').slice(1).map((block) => {
@@ -80,13 +80,15 @@ writeFileSync(join(out, 'facts.json'), JSON.stringify(facts, null, 1));
 
 // A plain but valid cut, so there is always something to render and improve.
 const N = commits.length, plural = (n, w) => `${n.toLocaleString('en-US')} ${w}${n === 1 ? '' : 's'}`;
-const gap = gaps[0], gapAt = commits.findIndex((c) => c.hash === gap.before.hash), useGap = gap.hours >= 12 && gapAt > 2 && gapAt < N - 2;
+const gap = gaps[0], gapAt = commits.findIndex((c) => c.hash === gap?.before.hash), useGap = gap?.hours >= 12 && gapAt > 2 && gapAt < N - 2;
 const span = facts.numbers.days > 3 ? [facts.numbers.days, 'days'] : [facts.numbers.hours, 'hours'];
 const scenes = [{ type: 'first', commit: first.hash }];
 if (N > 6) scenes.push({ type: 'run', count: useGap ? Math.min(12, gapAt - 1) : Math.min(12, N - 3) });
 if (useGap) { if (gapAt > 13) scenes.push({ type: 'run', until: gap.after.hash }); scenes.push({ type: 'silence', line: gap.days > 2 ? `Then, ${gap.days} days of darkness.` : `Then, ${gap.hours} hours of darkness.` }); }
-scenes.push({ type: 'storm', ...(night.length > 2 && { line: `${plural(night.length, 'commit')} after midnight.`, highlight: 'night' }) }, { type: 'bang' },
-  { type: 'galaxy', numbers: [[N.toLocaleString('en-US'), 'commits'], [span[0].toLocaleString('en-US'), span[1]]].filter(([n]) => n !== '0') },
+if (N > 1) scenes.push({ type: 'storm', ...(night.length > 2 && { line: `${plural(night.length, 'commit')} after midnight.`, highlight: 'night' }) }, { type: 'bang' });
+else scenes.push({ type: 'bang' });
+scenes.push(
+  { type: 'galaxy', numbers: [[N.toLocaleString('en-US'), N === 1 ? 'commit' : 'commits'], [span[0].toLocaleString('en-US'), span[1]]].filter(([n]) => n !== '0') },
   { type: 'title', line: 'Based on a true git log.' }, { type: 'stinger', commit: last.hash, quote: last.subject.slice(0, 90), punchline: 'To be continued.' });
 const sp = join(out, 'screenplay.json');
 if (!existsSync(sp)) writeFileSync(sp, JSON.stringify({ title: facts.title, scenes }, null, 2) + '\n');

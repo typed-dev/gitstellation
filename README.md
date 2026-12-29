@@ -92,7 +92,7 @@ Invented quotes, unknown commits, unexplained numbers, email addresses and token
 
 <img src="assets/figures.jpg" alt="Constellations of a rocket, a ghost, a database, a bomb, a robot and a skull" width="100%">
 
-Twenty-two drawings are built in, any short text works, and Claude can sketch new ones for your story. Eleven commits or three thousand, all of them are on screen.
+Twenty-two drawings are built in, any short text works, and Claude can sketch new ones for your story. One commit or five thousand, all of them are on screen.
 
 ## Direct it yourself
 

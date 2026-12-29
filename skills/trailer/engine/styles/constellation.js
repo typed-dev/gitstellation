@@ -17,7 +17,7 @@ const KEY = [[0, 0, 0, 1.6]]; { let cur = [0, 0, 1.6]; const go = (a, b, v) => {
     if (s.type === 'burst') go(s.t0 - .01, s.t0, fit(s.i0, s.i1));
     if (s.type === 'silence') { const n = SC.slice(i + 1).find((q) => q.i1 > q.i0), v = n.type === 'burst' ? fit(n.i0, n.i1) : [sky[n.i0][0], sky[n.i0][1], 1.5]; go(s.t0, s.t1, v); }
     if (s.type === 'storm') go(s.t0, s.t0 + 3.4, fit(Math.max(0, ...[...SILENT].filter((q) => q < N - 2)), N)); }); }
-function cam(t) { let i = 0; while (i < KEY.length - 2 && t > KEY[i + 1][0]) i++; const a = KEY[i], b = KEY[i + 1], k = inOut(seg(t, a[0], b[0] + 1e-6)); return [1, 2, 3].map((j) => lerp(a[j], b[j], k)); }
+function cam(t) { let i = 0; while (i < KEY.length - 2 && t > KEY[i + 1][0]) i++; const a = KEY[i], b = KEY[i + 1] ?? a, k = inOut(seg(t, a[0], b[0] + 1e-6)); return [1, 2, 3].map((j) => lerp(a[j], b[j], k)); }
 
 // Stars sit on evenly spaced anchors along the strokes, the surplus gathers around them.
 const place = (ps, bw, bh, cy, M) => anchors(scaled(ps, bw, bh, W / 2, cy), M);
@@ -65,7 +65,8 @@ function captions(c, t) {
     if (s.type === 'title') show(s.line, 900, s.hit + 1.1, t1);
     if (s.type === 'stinger') { show(quoted(s.quote), 640, t0 + 1.1, t1 - .1, { size: 50 }); show(s.punchline, 740, t1 - 2, t1 - .1, hot); } }
 }
-function edges(c, sh, a) { c.save(); c.strokeStyle = '#9dbcff'; c.lineWidth = 2.4; sh.ed.forEach(([u, v], i) => { const q = clamp(a * 1.6 - rnd(i + 4) * .6); if (q <= 0) return; const p = sh.pts[u], w = sh.pts[v]; c.globalAlpha = .55 * q; c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(lerp(p[0], w[0], q), lerp(p[1], w[1], q)); c.stroke(); }); c.restore(); }
+// With few stars the lines have to carry the drawing.
+function edges(c, sh, a) { c.save(); c.strokeStyle = '#9dbcff'; c.lineWidth = lerp(5, 2.4, seg(N, 10, 90)); c.lineCap = 'round'; sh.ed.forEach(([u, v], i) => { const q = clamp(a * 1.6 - rnd(i + 4) * .6); if (q <= 0) return; const p = sh.pts[u], w = sh.pts[v]; c.globalAlpha = lerp(.95, .55, seg(N, 10, 90)) * q; c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(lerp(p[0], w[0], q), lerp(p[1], w[1], q)); c.stroke(); }); c.restore(); }
 
 function frame(c, t) {
   const f = Math.floor(t * 24), v = cam(t), chart = t < BANG - 1.1, shaped = t > (FIGS[0] ?? TITLE).t0, fig = FIGS.find((s) => t > s.t0 && t < s.t1), named = t > TITLE.t0, now = SC.find((s) => t >= s.t0 && t < s.t1), end = STING ? 1 - seg(t, STING.t0, STING.t0 + 1) : 1 - seg(t, TITLE.t1 - .4, TITLE.t1);
@@ -74,7 +75,7 @@ function frame(c, t) {
   c.globalCompositeOperation = 'lighter';
   [[.24, .34, '40,70,190', .17], [.74, .62, '90,50,170', .13], [.55, .2, '20,110,150', .1], [.4, .85, '160,70,50', .06]].forEach(([x, y, k, b], i) => { const X = W * x + Math.sin(t * .11 + i * 2) * 160, Y = H * y + Math.cos(t * .09 + i) * 80, g = c.createRadialGradient(X, Y, 0, X, Y, 800); g.addColorStop(0, `rgba(${k},${b * seg(t, 1, 4) * (t < BANG ? .8 : 1.25) * (.2 + .8 * end)})`); g.addColorStop(1, `rgba(${k},0)`); c.fillStyle = g; c.fillRect(0, 0, W, H); });
   const P = COMMITS.map((_, i) => (t < IGN[i] - .2 ? null : pos(i, t, v)));
-  const dim = 1 - .8 * (now && ['rename', 'quote'].includes(now.type) ? fade(t, now.t0, now.t1, .5, .5) : 0), focus = STORM.hot && t < STORM.t1 ? fade(t, STORM.lineAt - .1, STORM.t1, .3, .3) : 0;
+  const dim = 1 - .8 * (now && ['rename', 'quote'].includes(now.type) ? fade(t, now.t0, now.t1, .5, .5) : 0), focus = STORM?.hot && t < STORM.t1 ? fade(t, STORM.lineAt - .1, STORM.t1, .3, .3) : 0;
   if (chart || t < BANG) { c.strokeStyle = '#8fb0ff'; c.lineWidth = 1.6; const la = 1 - seg(t, BANG - 2, BANG - 1.1); for (let i = 1; i < N && la; i++) { const q = seg(t, IGN[i] - .18, IGN[i]); if (q <= 0 || SILENT.has(i) || !P[i - 1]) continue; const u = P[i - 1], w = P[i]; if (w[0] < -900 || w[0] > W + 900) continue; c.globalAlpha = (owner[i].labels || owner[i].type === 'burst' ? .5 : .2 * CROWD) * dim * la; c.beginPath(); c.moveTo(u[0], u[1]); c.lineTo(lerp(u[0], w[0], q), lerp(u[1], w[1], q)); c.stroke(); } }
   const pull = t < BANG ? 1 - inOut(seg(t, BANG - 1.1, BANG - .1)) : outExpo(seg(t, BANG, BANG + 2)), tight = shaped ? lerp(1, .26, seg(t, (FIGS[0] ?? TITLE).t0, (FIGS[0] ?? TITLE).t0 + 1.2)) : 1;
   for (const [i, k] of DUST) { const age = t - IGN[i]; if (age < 0) continue; const h = i * 977 + k, g = outExpo(clamp(i ? age / 1.2 : (age - 2) / 1.8)); if (g <= 0) continue;
@@ -84,7 +85,7 @@ function frame(c, t) {
   const cur = named ? TITLE : fig, curShape = cur && shapes.get(cur), into = cur ? seg(t, cur.t0, cur.t0 + 1.2) : 0;
   for (let i = 0; i < N; i++) { const age = t - IGN[i]; if (age < 0) continue; const mark = fig?.hot?.has(i), fire = fig ? mark : focus && Array.isArray(STORM.highlight) ? STORM.hot.has(i) : NIGHT[i]; let s = (.32 + .17 * Math.log10((COMMITS[i][4] || COMMITS[i][3] * 20) + 1)) * (1 + Math.exp(-age * 4) * 1.8), al = .85 + .15 * Math.sin(t * 2.3 + i * 1.7); al *= dim;
     const free = chart ? clamp(.5 + v[2] * .38, .5, 1.2) * (owner[i].labels || owner[i].type === 'burst' || !i ? lerp(CROWD, 1, seg(v[2], .6, 1.4)) : CROWD) : .8 * CROWD, still = curShape ? slot(curShape, i)[1] * (named ? .85 : .62) : 0; s *= curShape ? lerp(free, still, into) : free;
-    if (focus && !STORM.hot.has(i)) al *= 1 - .75 * focus; if (focus && Array.isArray(STORM.highlight) && STORM.hot.has(i)) s = lerp(s, .62, focus); if (mark) s = Math.max(s, .3) * (2.9 + .7 * Math.sin(t * 9)); if (i === 0 && t < SC[0].t1) s *= 1.7;
+    if (focus && !STORM.hot.has(i)) al *= 1 - .75 * focus; if (focus && Array.isArray(STORM.highlight) && STORM.hot.has(i)) s = lerp(s, .62, focus); if (mark) s = Math.max(s, .3) * (2.9 + .7 * Math.sin(t * 9)); if (N < 40) s = Math.max(s, lerp(.95, .4, N / 40)); if (i === 0 && t < SC[0].t1) s *= 1.7;
     let [x, y] = P[i]; if (STING && i === LAST) { const k = inOut(seg(t, STING.t0, STING.t0 + 1.2)); x = lerp(x, W / 2, k); y = lerp(y, 400, k); s = lerp(s, 1.5, k); al = lerp(al, 1, k) * (1 - seg(t, STING.t1 - .4, STING.t1)); } else al *= end;
     if (x < -200 || x > W + 200 || al <= 0) continue; c.globalAlpha = clamp(al); c.drawImage(fire ? FIRE_S : ICE_S, x - 64 * s, y - 64 * s, 128 * s, 128 * s);
     if (s > .75) { c.globalAlpha = clamp(al) * .5 * clamp(s - .6); c.fillStyle = fire ? '#ffc79c' : '#cfdfff'; const l = 90 * s; c.fillRect(x - l, y - .8, l * 2, 1.6); c.fillRect(x - .8, y - l, 1.6, l * 2); } }

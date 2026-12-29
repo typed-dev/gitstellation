@@ -24,7 +24,8 @@ export function check(play, facts, commits, log) {
   if (!Array.isArray(play.scenes) || !play.title) return ['screenplay needs a title and scenes'];
   if (play.style && !STYLES[play.style]) errors.push(`unknown style "${play.style}", use one of ${Object.keys(STYLES).join(', ')}`);
   const types = play.scenes.map((s) => s.type);
-  for (const t of ['first', 'storm', 'bang', 'title']) if (types.filter((x) => x === t).length !== 1) errors.push(`exactly one "${t}" scene is required`);
+  for (const t of ['first', 'bang', 'title']) if (types.filter((x) => x === t).length !== 1) errors.push(`exactly one "${t}" scene is required`);
+  if (types.filter((x) => x === 'storm').length > 1) errors.push('only one "storm" scene is allowed');
   if (types[0] !== 'first') errors.push('the first scene must be "first"');
   let act = 0;
   play.scenes.forEach((s, i) => {
@@ -58,6 +59,7 @@ export function check(play, facts, commits, log) {
   if (!errors.length) {
     const tl = buildTimeline(play, commits);
     tl.scenes.forEach((s, i) => { if (['run', 'burst'].includes(s.type) && s.i1 <= s.i0) err(i, 'covers no commits: "until" is earlier than the previous scenes'); if (s.type === 'storm' && s.i1 <= s.i0) err(i, 'no commits left for the storm'); });
+    if (!types.includes('storm') && tl.scenes.at(-1).i1 < commits.length) errors.push('a "storm" scene is required: some commits never appear');
     if (tl.dur > 90) errors.push(`the trailer runs ${Math.round(tl.dur)} s, keep it under 90`);
   }
   return errors;

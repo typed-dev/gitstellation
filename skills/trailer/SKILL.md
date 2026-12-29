@@ -32,6 +32,8 @@ Look for a *character* and a *turn*, not for statistics:
 - a rename; a commit that says "finally" or "for now";
 - an image a commit already contains: "rocket", "ghost", "coffee", "explode". Those become the bang and the figures.
 
+A tiny history is a story too. One commit is one star: make it short, make it about the beginning, and never invent or suggest filler commits.
+
 Do not mock people. Laugh at the code, the hour, the bug. Do not name authors.
 
 ## 3. Write the screenplay

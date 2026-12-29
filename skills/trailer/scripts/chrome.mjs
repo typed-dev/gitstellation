@@ -32,7 +32,7 @@ export async function openTabs(urls) {
     const tabs = await Promise.all(urls.map(async (url) => {
       const { targetId } = await send('Target.createTarget', { url }), { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
       for (let i = 0; i < 400 && !(await run(sessionId, 'typeof ready==="object"||!!window.failure')); i++) await new Promise((r) => setTimeout(r, 50));
-      if (await run(sessionId, 'typeof ready') !== 'object') throw new Error(`The page failed to start: ${await run(sessionId, 'window.failure ?? "unknown error"')}`);
+      if (await run(sessionId, 'typeof ready !== "object" || !!window.failure')) throw new Error(`The page failed to start: ${await run(sessionId, 'window.failure ?? "unknown error"')}`);
       await run(sessionId, 'ready'); return (expression) => run(sessionId, expression);
     }));
     return { tabs, close };

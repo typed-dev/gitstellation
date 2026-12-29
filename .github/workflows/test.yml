@@ -14,3 +14,9 @@ jobs:
       - run: node skills/trailer/scripts/analyze.mjs /tmp/brewbot
       - run: cp examples/brewbot.screenplay.json /tmp/brewbot/.trailer/screenplay.json
       - run: node skills/trailer/scripts/render.mjs /tmp/brewbot/.trailer --styles
+      - name: Render a repository with one commit
+        run: |
+          git init -q /tmp/one
+          git -C /tmp/one -c user.name=t -c user.email=t@example.com commit -q --allow-empty -m "hello world"
+          node skills/trailer/scripts/analyze.mjs /tmp/one
+          node skills/trailer/scripts/render.mjs /tmp/one/.trailer --styles
