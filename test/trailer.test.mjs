@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { check, load, STYLES } from '../skills/trailer/scripts/check.mjs';
+import { check, load, shown, STYLES } from '../skills/trailer/scripts/check.mjs';
 const { buildTimeline } = createRequire(import.meta.url)('../skills/trailer/engine/timeline.cjs');
 const root = fileURLToPath(new URL('..', import.meta.url)), run = (...a) => execFileSync('node', a, { cwd: root, encoding: 'utf8' });
 
@@ -26,6 +26,7 @@ test('rejects a quote without a source', () => { assert.match(errors((s) => { de
 test('rejects an invented number, in digits or words', () => { assert.match(errors((s) => { scene(s, 'title').line = '7,431 stars.'; }), /7431 is not in facts/); assert.match(errors((s) => { scene(s, 'burst').line = 'Seventeen stars.'; }), /17 is not in facts/); });
 test('accepts a counted number that states how', () => { assert.equal(errors((s) => { Object.assign(scene(s, 'title'), { line: '7431 beans.', verified: 'counted' }); }), ''); });
 test('rejects emails and tokens', () => { assert.match(errors((s) => { scene(s, 'title').line = 'Mail bob@corp.com'; }), /email address or a secret/); assert.match(errors((s) => { scene(s, 'title').line = 'ghp_abcdefghijklmnop'; }), /secret/); });
+test('messages with an email or a token are never shown', () => { assert.equal(shown('mail bob@example.com (#7)'), '…'); assert.equal(shown('add ghp_abcdefghijklmnop'), '…'); assert.equal(shown('feat: say hello (#7)'), 'feat: say hello'); assert.match(readFileSync(join(root, 'skills/trailer/scripts/render.mjs'), 'utf8'), /opening = shown\(facts\.first\.subject\)/); });
 test('rejects a wrong order and unknown figures', () => { assert.match(errors((s) => { s.reverse(); }), /first scene must be/); assert.match(errors((s) => { scene(s, 'figure').figure = 'unicorn'; }), /unknown figure/); });
 test('every commit lights up once, in order', () => { const tl = buildTimeline(demo(), commits); assert.equal(tl.ignite.length, 96); tl.ignite.forEach((t, i) => assert.ok(t > 0 && (!i || t >= tl.ignite[i - 1]), `star ${i}`)); });
 test('every style has its file, fonts and a description', () => { const engine = join(root, 'skills/trailer/engine'), render = readFileSync(join(root, 'skills/trailer/scripts/render.mjs'), 'utf8'); for (const [id, s] of Object.entries(STYLES)) { assert.ok(existsSync(join(engine, 'styles', `${id}.js`)), id); assert.ok(s.name && s.about, id); for (const f of s.fonts) assert.match(render, new RegExp(`['{ ]${f}'?: \\[`), f); } });
