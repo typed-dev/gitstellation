@@ -13,6 +13,8 @@ export const STYLES = require('../engine/styles.json');
 const ACT = { first: 0, run: 1, silence: 1, burst: 1, quote: 1, storm: 2, rename: 2, bang: 3, galaxy: 4, figure: 5, title: 6, stinger: 7 };
 const FIELDS = { first: ['commit', 'note'], run: ['count', 'until', 'line'], silence: ['line'], burst: ['count', 'until', 'line'], quote: ['commit', 'quote', 'punchline'], storm: ['line', 'highlight'], rename: ['kicker', 'from', 'to', 'commit'], bang: ['commit', 'quote'], galaxy: ['numbers'], figure: ['figure', 'text', 'strokes', 'commit', 'quote', 'line', 'punchline', 'highlight'], title: ['line'], stinger: ['commit', 'quote', 'punchline'] };
 export const SECRET = /[\w.+-]+@[\w-]+\.\w{2,}|\b(gh[pousr]_|github_pat_|sk-|xox[abp]-|AKIA)[\w-]{8,}|\b(?=[a-z]*\d)(?=\d*[a-z])[a-f\d]{32,}\b/i;
+// A commit message as a trailer may show it.
+export const shown = (m) => (SECRET.test(m) ? '…' : m.replace(/ \(#\d+\)$/, ''));
 const WORDS = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20 };
 
 export function check(play, facts, commits, log) {

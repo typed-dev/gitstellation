@@ -7,7 +7,7 @@ import { join, resolve, dirname } from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { check, load, SECRET, STYLES } from './check.mjs';
+import { check, load, shown, STYLES } from './check.mjs';
 import { writeScore } from './score.mjs';
 import { openTabs } from './chrome.mjs';
 
@@ -25,9 +25,9 @@ const tl = buildTimeline(play, commits), slug = play.title.toLowerCase().replace
 const style = o.style ?? play.style ?? 'constellation'; if (!STYLES[style]) fail(`Unknown style "${style}". Use one of ${Object.keys(STYLES).join(', ')}.`);
 const FONTS = { archivo: ['Archivo', 500, 'archivo-500'], black: ['Archivo Black', 400, 'archivo-black'], mono: ['JetBrains Mono', 400, 'jetbrains-mono'], 'mono-700': ['JetBrains Mono', 700, 'jetbrains-mono-700'], cinzel: ['Cinzel', 700, 'cinzel-700'], 'cinzel-900': ['Cinzel', 900, 'cinzel-900'], bowlby: ['Bowlby One', 400, 'bowlby-one'], fell: ['IM Fell English', 400, 'im-fell-english'], limelight: ['Limelight', 400, 'limelight'] };
 const tmp = mkdtempSync(join(tmpdir(), 'trailer-out-')), read = (f) => readFileSync(join(engine, f), 'utf8'), js = (v) => JSON.stringify(v).replace(/</g, '\\u003c');
-const tidy = (s) => s.replace(/ \(#\d+\)$/, ''), opening = tidy(facts.first.subject), subject = opening.length > 90 ? `${opening.slice(0, 88)}…` : opening;
+const opening = shown(facts.first.subject), subject = opening.length > 90 ? `${opening.slice(0, 88)}…` : opening;
 // Only styles that show the log get the messages, and never a line that looks like an email or a token.
-const messages = () => log.trim().split('\n').map((l) => l.replace(/^\S+ \S+ \S+ (\+\d+\/-\d+ )?/, '')).map((m) => (SECRET.test(m) ? '…' : tidy(m)));
+const messages = () => log.trim().split('\n').map((l) => l.replace(/^\S+ \S+ \S+ (\+\d+\/-\d+ )?/, '')).map(shown);
 function page(id) {
   const { fonts, messages: say } = STYLES[id], css = fonts.map((f) => FONTS[f]).map(([n, w, f]) => `@font-face{font-family:"${n}";font-weight:${w};src:url(data:font/woff2;base64,${readFileSync(join(engine, 'fonts', `${f}.woff2`)).toString('base64')})}`).join(''), file = join(tmp, `${id}.html`);
   writeFileSync(file, `<!doctype html><meta charset="utf-8"><style>${css}</style><script>window.onerror=(m)=>{window.failure=m};var module={};</script><script>const PLAY=${js({ ...play, firstSubject: subject })},COMMITS=${js(commits)},SUBJECTS=${js(say ? messages() : [])};</script>${['figures.cjs', 'timeline.cjs', 'common.js', `styles/${id}.js`].map((f) => `<script>${read(f)}</script>`).join('')}`);
